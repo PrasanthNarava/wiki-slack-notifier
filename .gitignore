@@ -1,0 +1,18 @@
+# --- Environment Variables ---
+# Ignore the file containing secrets.
+.env
+
+# --- Local State ---
+# Ignore the SQLite database file.
+wiki_monitor.db
+
+
+# --- Python Cache ---
+__pycache__/
+*.pyc
+venv/
+.pytest_cache/
+
+# Old files
+README_OLD.md
+requirements_old.txt

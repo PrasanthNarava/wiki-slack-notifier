@@ -1,0 +1,41 @@
+python -m ensurepip --upgrade
+
+python -m venv venv
+venv\Scripts\activate
+
+-- Allow PowerShell to run scripts -- 
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+
+-- Connect VS Code to Wiki.js server -- 
+ssh -i C:\Users\prash\.ssh\Ubuntu_key.pem -L 3000:localhost:3000 ubuntu@34.235.147.94
+
+
+
+
+
+sqllite, wiki js database -- for json : 
+
+limiter - 10 pages  , very old page : 
+
+Wazuh - Scanner , package , firewall - Hosts : 
+
+SORS system - Eg., openCTI , DFIR-IRIS 
+
+policy - 5.7& 8.8
+
+Keep records based on the policy - 
+
+
+
+
+
+curl 'http://18.234.197.116:3000/graphql' \
+  -H 'Authorization: Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJhcGkiOjIsImdycCI6MSwiaWF0IjoxNzU0MjQzMDQ0LCJleHAiOjE3NjIwMTkwNDQsImF1ZCI6InVybjp3aWtpLmpzIiwiaXNzIjoidXJuOndpa2kuanMifQ.xXLNyvXTzVVFIe_VDmlRcrvnhve0vs_5LrNwgfiYHlDl1JcGYl6hU8IK6HKWrXXa4NZML95vjpuGQbXm7MWe3Sam8EDdZtZe-EGgZ_f0WDF6FS5Jqo4_6d7IZoiz_7oVsno-5fwuJnv_wscApwqeSh_ofKq-rliBmIdfYYnWYCwdHVXnnGVc_quGJrWPyAbLTyyy2hGE9RcKjvvAPuYCL8sMnwTeEJakdV9ZenRVv_C2CO51TrGDlIOFmDq3GXZZ_QqdEUZTAX2HJQCXeIgMI_RdQ3hDGMgObuhSUqlE-yuW1B6ogLiP-iHBUQj26RJL8bDfdN1NbQISD3yyS4s0eg' \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"query":"{ pages { list(orderBy: ID, orderByDirection: ASC, offset: 0, limit: 10) { id title } } }"}'
+
+
+
+

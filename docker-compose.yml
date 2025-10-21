@@ -1,0 +1,12 @@
+# docker-compose.yml
+
+version: '3.8'
+
+services:
+  wiki-monitor:
+    build: .
+    container_name: wiki-monitor
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app

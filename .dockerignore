@@ -1,0 +1,13 @@
+# Exclude python virtual environment
+.venv
+venv/
+
+# Exclude python bytecode & cache
+__pycache__/
+*.pyc 
+
+# Exclude pytest cache
+.pytest_cache
+
+# Exclude local SQLite db file 
+*.db
