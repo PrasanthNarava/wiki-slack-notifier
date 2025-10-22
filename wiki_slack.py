@@ -5,21 +5,18 @@ import os
 from dotenv import load_dotenv
 
 # Configuration
-load_dotenv() # Loading environment file
-#Declaring all the variable for authorization here
+load_dotenv()  # Loading environment file
+# Declaring all the variable for authorization here
 WIKI_URL = os.getenv("WIKI_URL")
 API_TOKEN = os.getenv("API_TOKEN")
 SLACK_WEBHOOK_URL = os.getenv("SLACK_WEBHOOK_URL")
-DB_FILE = "wiki_monitor.db"
+DB_FILE = "data/wiki_monitor.db"
 
-#GraphQL Setup for Authorization
+# GraphQL Setup for Authorization
 GRAPHQL_ENDPOINT = f"{WIKI_URL}/graphql"
-HEADERS = {
-    "Authorization": f"Bearer {API_TOKEN}",
-    "Content-Type": "application/json"
-}
+HEADERS = {"Authorization": f"Bearer {API_TOKEN}", "Content-Type": "application/json"}
 
-#GraphQL Main Query to fetch wikijs API to get the pages data from WIKI
+# GraphQL Main Query to fetch wikijs API to get the pages data from WIKI
 PAGES_QUERY = """
 {
   pages {
@@ -33,20 +30,21 @@ PAGES_QUERY = """
 }
 """
 
+
 def setup_database():
     # Creating an SQLite3 database and creating pages table if not exists
     print(f"Setting up database at '{DB_FILE}'...")
     try:
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute('''
+        cursor.execute("""
             CREATE TABLE IF NOT EXISTS pages (
                 id INTEGER PRIMARY KEY,
                 path TEXT NOT NULL,
                 title TEXT NOT NULL,
                 updatedAt TEXT NOT NULL
             )
-        ''')
+        """)
         conn.commit()
         conn.close()
         print("Database setup complete.")
@@ -55,8 +53,9 @@ def setup_database():
         print(f"Database error: {e}")
         return False
 
+
 def send_slack_notification(message):
-    #Sends notification to slack channel based on the declared slack webhook URL
+    # Sends notification to slack channel based on the declared slack webhook URL
     if not SLACK_WEBHOOK_URL or "your-slack-webhook-url" in SLACK_WEBHOOK_URL:
         print("Slack Webhook URL is not configured. Skipping notification.")
         return
@@ -67,22 +66,20 @@ def send_slack_notification(message):
         response = requests.post(
             SLACK_WEBHOOK_URL,
             data=json.dumps(payload),
-            headers={'Content-Type': 'application/json'},
-            timeout=10
+            headers={"Content-Type": "application/json"},
+            timeout=10,
         )
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
         print(f"Error sending Slack notification: {e}")
 
+
 def fetch_all_pages():
-    #Fetches all pages from the Wiki.js GraphQL API.
+    # Fetches all pages from the Wiki.js GraphQL API.
     print("Attempting to fetch all pages from Wiki.js...")
     try:
         response = requests.post(
-            GRAPHQL_ENDPOINT,
-            headers=HEADERS,
-            json={"query": PAGES_QUERY},
-            timeout=30
+            GRAPHQL_ENDPOINT, headers=HEADERS, json={"query": PAGES_QUERY}, timeout=30
         )
         response.raise_for_status()
         data = response.json()
@@ -100,11 +97,14 @@ def fetch_all_pages():
         print(f"An error occurred while connecting to Wiki.js: {e}")
         return None
     except json.JSONDecodeError:
-        print(f"Failed to decode the response from Wiki.js. The response was: {response.text}")
+        print(
+            f"Failed to decode the response from Wiki.js. The response was: {response.text}"
+        )
         return None
 
+
 def get_pages_from_db():
-    #Retrieve pages from local SQLite Database
+    # Retrieve pages from local SQLite Database
     try:
         conn = sqlite3.connect(DB_FILE)
         conn.row_factory = sqlite3.Row  # This allows accessing columns by name
@@ -114,13 +114,14 @@ def get_pages_from_db():
         conn.close()
         # Convert the list of rows into a dictionary keyed by page ID for fast lookups
         # #We will use only the key values for comparision in upcoming functions
-        return {page['id']: dict(page) for page in pages}
+        return {page["id"]: dict(page) for page in pages}
     except sqlite3.Error as e:
         print(f"Database error while fetching pages: {e}")
         return {}
 
+
 def sync_pages_to_db(pages_list):
-    #Fully synchronizes the database with the latest list of pages
+    # Fully synchronizes the database with the latest list of pages
     if pages_list is None:
         return
 
@@ -130,23 +131,31 @@ def sync_pages_to_db(pages_list):
         cursor = conn.cursor()
 
         # Get all current page IDs from the fetched list
-        latest_ids = {page['id'] for page in pages_list}
+        latest_ids = {page["id"] for page in pages_list}
 
         # Delete pages from the DB that no longer exist in the wiki
-        cursor.execute("DELETE FROM pages WHERE id NOT IN ({})".format(','.join('?' for _ in latest_ids)), tuple(latest_ids))
+        cursor.execute(
+            "DELETE FROM pages WHERE id NOT IN ({})".format(
+                ",".join("?" for _ in latest_ids)
+            ),
+            tuple(latest_ids),
+        )
         print(f"Removed {cursor.rowcount} deleted pages from the database.")
 
         # Prepare data for bulk insertion/replacement
         pages_to_sync = [
-            (page['id'], page['path'], page['title'], page['updatedAt'])
+            (page["id"], page["path"], page["title"], page["updatedAt"])
             for page in pages_list
         ]
 
         # Use INSERT OR REPLACE to add new pages and update existing ones
-        cursor.executemany('''
+        cursor.executemany(
+            """
             INSERT OR REPLACE INTO pages (id, path, title, updatedAt)
             VALUES (?, ?, ?, ?)
-        ''', pages_to_sync)
+        """,
+            pages_to_sync,
+        )
 
         conn.commit()
         print(f"Successfully added/updated {cursor.rowcount} pages in the database.")
@@ -155,8 +164,9 @@ def sync_pages_to_db(pages_list):
     except sqlite3.Error as e:
         print(f"Database error during sync: {e}")
 
+
 def check_for_changes():
-    #The main logic to compare wiki state and send notifications
+    # The main logic to compare wiki state and send notifications
     print("\n--- Starting Wiki Change Detection ---")
 
     # 1. Get the current state from the Wiki.js API
@@ -167,7 +177,7 @@ def check_for_changes():
 
     # 2. Get the last known state from our database
     old_pages_map = get_pages_from_db()
-    latest_pages_map = {page['id']: page for page in latest_pages_list}
+    latest_pages_map = {page["id"]: page for page in latest_pages_list}
 
     # 3. Compare and find changes
     # Find new and updated pages
@@ -176,7 +186,7 @@ def check_for_changes():
         if page_id not in old_pages_map:
             message = f"✅ New Page Created: *<{page_url}|{page_data['title']}>*"
             send_slack_notification(message)
-        elif page_data['updatedAt'] > old_pages_map[page_id]['updatedAt']:
+        elif page_data["updatedAt"] > old_pages_map[page_id]["updatedAt"]:
             message = f"🔄 Page Updated: *<{page_url}|{page_data['title']}>*"
             send_slack_notification(message)
 
@@ -184,12 +194,15 @@ def check_for_changes():
     for page_id, page_data in old_pages_map.items():
         if page_id not in latest_pages_map:
             # We can't link to a deleted page, so we just show the title
-            message = f"❌ Page Deleted: *{page_data['title']}* (Path: {page_data['path']})"
+            message = (
+                f"❌ Page Deleted: *{page_data['title']}* (Path: {page_data['path']})"
+            )
             send_slack_notification(message)
 
     # 4. Update the database with the latest state for the next run
     sync_pages_to_db(latest_pages_list)
     print("--- Change Detection Complete ---\n")
+
 
 # --- Main Execution ---
 if __name__ == "__main__":
@@ -200,8 +213,10 @@ if __name__ == "__main__":
         if setup_database():
             initial_pages = fetch_all_pages()
             sync_pages_to_db(initial_pages)
-            print("\nInitial sync complete. The database is now populated. Future runs will detect changes.")
+            print(
+                "\nInitial sync complete. The database is now populated. Future runs will detect changes."
+            )
     else:
         # Database exists, so we can run the check
-        if setup_database(): # Still good to run setup to ensure table exists
+        if setup_database():  # Still good to run setup to ensure table exists
             check_for_changes()

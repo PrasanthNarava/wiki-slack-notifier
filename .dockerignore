@@ -1,13 +1,15 @@
-# Exclude python virtual environment
-.venv
+# Git repository
+.git
+.gitignore
+
+# Python virtual environment and cache
 venv/
-
-# Exclude python bytecode & cache
 __pycache__/
-*.pyc 
+.pytest_cache/
 
-# Exclude pytest cache
-.pytest_cache
+# Secrets file (should never be in the container)
+.env
 
-# Exclude local SQLite db file 
-*.db
+# Docker files themselves
+Dockerfile
+docker-compose.yml
