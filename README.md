@@ -1,73 +1,88 @@
-# Wiki.js to Slack Channel Notifier
+# Wiki.js → Slack Notifier
 
-## Overview
+Containerized Python service that monitors a Wiki.js instance for changes and sends real-time notifications to a Slack channel.
 
-This project provides a simple, containerized Python script that monitors a Wiki.js instance for changes and sends real-time notifications to a specified Slack channel. It's designed to keep teams informed about documentation updates without any manual intervention.
-
-The script uses the Wiki.js GraphQL API to fetch page data and a local SQLite database to maintain the state of the pages between runs.
-
-
-##  Features
-
--   **New Page Alerts**: Sends a notification when a new page is created.
--   **Page Update Alerts**: Sends a notification when an existing page is modified.
--   **Page Deletion Alerts**: Sends a notification when a page is deleted.
--   **Stateful**: Uses an SQLite database to track changes, preventing duplicate notifications on restart.
--   **Containerized**: Packaged with Docker for easy, cross-platform deployment.
+Keeps teams informed about documentation updates (new pages, edits, and deletions) without manual checking.
 
 ---
 
-##  Getting Started
+## Features
 
-### Prerequisites
-
--   [Docker](https://www.docker.com/get-started)
--   [Docker Compose](https://docs.docker.com/compose/install/)
-
-### Installation & Configuration
-
-1.  **Clone the repository:**
-    ```bash
-    git clone <your-repository-url>
-    cd <repository-directory>
-    ```
-
-2.  **Create the configuration file:**
-    Copy the example environment file to create your own local configuration. This file will store your secret credentials and is ignored by Git.
-    ```bash
-    cp .env.example .env
-    ```
-
-3.  **Edit the `.env` file:**
-    Open the newly created `.env` file and add the required values for your environment.
-
-    -   `WIKI_URL`: The base URL of your Wiki.js instance (e.g., `http://wiki.sirius`).
-    -   `API_TOKEN`: A valid GraphQL API token generated from your Wiki.js admin panel.
-    -   `SLACK_WEBHOOK_URL`: The incoming webhook URL for your Slack channel.
+- **New Page Alerts** — Notification when a page is created
+- **Page Update Alerts** — Notification when an existing page is modified
+- **Page Deletion Alerts** — Notification when a page is deleted
+- **Stateful tracking** — Uses SQLite to remember previously seen pages and avoid duplicate notifications
+- **Containerized** — Packaged with Docker for simple deployment
 
 ---
 
-##  Running the Application
+## How It Works
 
-This application is designed to be run with Docker Compose.
-
-1.  **Build and Run the Container:**
-    From the project's root directory, run the following command. This will build the Docker image and start the container.
-    ```bash
-    docker-compose up --build
-    ```
-    To run the container in the background (detached mode), use:
-    ```bash
-    docker-compose up --build -d
-    ```
-
-2.  **How it Works:**
-    The container will execute the `wiki_slack.py` script. On its first run, it will perform an initial sync to populate its database. On all subsequent runs, it will check for changes and send notifications accordingly.
-
-3.  **Stopping the Container:**
-    To stop the service, run:
-    ```bash
-    docker-compose down
-    ```
+1. Connects to Wiki.js via the GraphQL API
+2. Compares current pages against a local SQLite state database
+3. Detects creates, updates, and deletes
+4. Posts formatted messages to a Slack Incoming Webhook
+5. Updates the local state so the next run only reports new changes
 
 ---
+
+## Prerequisites
+
+- Docker
+- Docker Compose
+- A Wiki.js instance with a GraphQL API token
+- A Slack Incoming Webhook URL
+
+---
+
+## Quick Start
+
+1. **Clone the repository**
+
+```bash
+git clone https://github.com/PrasanthNarava/wiki-slack-notifier.git
+cd wiki-slack-notifier
+```
+
+2. **Configure environment**
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and set:
+
+```bash
+WIKI_URL=http://your-wiki-instance
+API_TOKEN=your_wikijs_graphql_token
+SLACK_WEBHOOK_URL=https://hooks.slack.com/services/...
+```
+
+3. **Run with Docker Compose**
+
+```bash
+# Foreground
+docker-compose up --build
+
+# Background
+docker-compose up --build -d
+```
+
+4. **Stop the service**
+
+```bash
+docker-compose down
+```
+
+---
+
+## Notes
+
+- On the first run the service performs an initial sync and populates the SQLite database (no notifications are sent for existing pages).
+- Subsequent runs only notify on actual changes.
+
+---
+
+**Author**: Prasanth Narava  
+**Focus**: Lightweight automation • Documentation change awareness  
+**Last Updated**: October 2026
